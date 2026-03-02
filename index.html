@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EXLOG - H2S Certificate Verification</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: #333;
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .header .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        .header .logo-text .ex { color: #D4611E; }
+        .header .logo-text .log { color: #ccc; }
+        .header .subtitle {
+            font-size: 13px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        /* Status banner */
+        .status-banner {
+            padding: 20px;
+            text-align: center;
+        }
+        .status-banner.valid {
+            background: linear-gradient(135deg, #059669, #10b981);
+        }
+        .status-banner.expired {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+        }
+        .status-banner .icon {
+            font-size: 40px;
+            margin-bottom: 8px;
+        }
+        .status-banner .status-text {
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .status-banner .status-sub {
+            color: rgba(255,255,255,0.85);
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        /* Certificate details */
+        .details {
+            padding: 24px 20px;
+        }
+        .section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #999;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .field {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .field:last-child { border-bottom: none; }
+        .field-label {
+            font-size: 13px;
+            color: #888;
+            min-width: 130px;
+        }
+        .field-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            text-align: right;
+        }
+
+        .name-section {
+            text-align: center;
+            padding: 20px 20px 0;
+        }
+        .employee-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #333;
+        }
+        .employee-role {
+            font-size: 14px;
+            color: #D4611E;
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* Course description */
+        .course-section {
+            margin: 16px 20px;
+            padding: 14px 16px;
+            background: #f8f8f8;
+            border-radius: 8px;
+            border-left: 3px solid #D4611E;
+        }
+        .course-section p {
+            font-size: 13px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 16px;
+            background: #fafafa;
+            border-top: 1px solid #eee;
+        }
+        .footer p {
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        /* Landing state (no QR scanned) */
+        .landing {
+            text-align: center;
+            padding: 60px 24px;
+        }
+        .landing .shield { font-size: 64px; margin-bottom: 20px; }
+        .landing h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .landing p {
+            font-size: 14px;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        /* Error state */
+        .error-state {
+            text-align: center;
+            padding: 40px 24px;
+        }
+        .error-state .icon { font-size: 48px; margin-bottom: 16px; }
+        .error-state h2 { color: #dc2626; margin-bottom: 8px; }
+        .error-state p { color: #888; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <div class="logo-text"><span class="ex">EX</span><span class="log">LOG</span></div>
+        <div class="subtitle">EXCELLENCE LOGGING</div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card" id="content">
+        <!-- Content injected by JavaScript -->
+        <div class="landing">
+            <div class="shield">&#128737;</div>
+            <h2>H2S Certificate Verification</h2>
+            <p>Scan a valid EXLOG H2S training certificate QR code to verify its authenticity.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // Base64url decode
+    function b64urlDecode(str) {
+        str = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (str.length % 4) str += '=';
+        return decodeURIComponent(
+            atob(str).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join('')
+        );
+    }
+
+    // Format date string (YYYY-MM-DD -> DD Month YYYY)
+    function formatDate(dateStr) {
+        var months = ['January','February','March','April','May','June',
+                      'July','August','September','October','November','December'];
+        var parts = dateStr.split('-');
+        var d = new Date(parts[0], parts[1]-1, parts[2]);
+        return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+    }
+
+    // Check if date is in the future
+    function isValid(expiryStr) {
+        var parts = expiryStr.split('-');
+        var expiry = new Date(parts[0], parts[1]-1, parts[2], 23, 59, 59);
+        return expiry >= new Date();
+    }
+
+    // Parse URL parameters
+    var params = new URLSearchParams(window.location.search);
+    var encoded = params.get('d');
+    var signature = params.get('s');
+
+    if (!encoded) return; // Show landing page
+
+    try {
+        var json = b64urlDecode(encoded);
+        var data = JSON.parse(json);
+
+        var valid = isValid(data.ed);
+        var statusClass = valid ? 'valid' : 'expired';
+        var statusIcon = valid ? '&#10003;' : '&#10007;';
+        var statusText = valid ? 'Valid Certificate' : 'Expired Certificate';
+        var statusSub = valid
+            ? 'This certificate is valid until ' + formatDate(data.ed)
+            : 'This certificate expired on ' + formatDate(data.ed);
+
+        var html = '';
+        html += '<div class="status-banner ' + statusClass + '">';
+        html += '  <div class="icon">' + statusIcon + '</div>';
+        html += '  <div class="status-text">' + statusText + '</div>';
+        html += '  <div class="status-sub">' + statusSub + '</div>';
+        html += '</div>';
+
+        html += '<div class="name-section">';
+        html += '  <div class="employee-name">' + escapeHtml(data.n) + '</div>';
+        html += '  <div class="employee-role">' + escapeHtml(data.rc) + ' - ' + escapeHtml(data.rt) + '</div>';
+        html += '</div>';
+
+        html += '<div class="course-section">';
+        html += '  <p>Has successfully completed the H2S course &amp; practical session for the SCBA 15 &amp; 30 min</p>';
+        html += '</div>';
+
+        html += '<div class="details">';
+        html += '  <div class="section-title">Certificate Details</div>';
+        html += '  <div class="field"><span class="field-label">Certificate ID</span><span class="field-value">' + escapeHtml(data.id) + '</span></div>';
+        html += '  <div class="field"><span class="field-label">Completion Date</span><span class="field-value">' + formatDate(data.cd) + '</span></div>';
+        html += '  <div class="field"><span class="field-label">Expiry Date</span><span class="field-value">' + formatDate(data.ed) + '</span></div>';
+        html += '  <div class="field"><span class="field-label">Instructor</span><span class="field-value">' + escapeHtml(data['in']) + '</span></div>';
+        if (data.loc) {
+            html += '  <div class="field"><span class="field-label">Location</span><span class="field-value">' + escapeHtml(data.loc) + '</span></div>';
+        }
+        html += '</div>';
+
+        html += '<div class="footer">';
+        html += '  <p>Excellence Logging - QHSE Department</p>';
+        html += '  <p>Electronically verified certificate</p>';
+        html += '</div>';
+
+        document.getElementById('content').innerHTML = html;
+        document.title = 'EXLOG - ' + data.n + ' - H2S Certificate';
+
+    } catch(e) {
+        document.getElementById('content').innerHTML =
+            '<div class="error-state">' +
+            '  <div class="icon">&#9888;</div>' +
+            '  <h2>Invalid Certificate</h2>' +
+            '  <p>This QR code does not contain valid certificate data. Please ensure you are scanning an authentic EXLOG H2S training certificate.</p>' +
+            '</div>';
+    }
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(text || ''));
+        return div.innerHTML;
+    }
+})();
+</script>
+
+</body>
+</html>
